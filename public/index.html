@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>考勤管理系统</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ===== 登录页 ===== -->
+<div id="login-page" class="page active">
+  <div class="login-card">
+    <div class="logo">🕐 考勤系统</div>
+    <h2>员工登录</h2>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="login-username" placeholder="请输入用户名" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="login-password" placeholder="请输入密码" autocomplete="current-password"/>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="login()">登 录</button>
+    <p id="login-error" class="error-msg"></p>
+  </div>
+</div>
+
+<!-- ===== 主页面 ===== -->
+<div id="main-page" class="page">
+
+  <!-- 顶栏 -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo-sm">🕐 考勤系统</span>
+    </div>
+    <div class="header-center">
+      <span id="cur-time" class="cur-time"></span>
+    </div>
+    <div class="header-right">
+      <span id="user-info"></span>
+      <button class="btn btn-sm" onclick="logout()">退出</button>
+    </div>
+  </header>
+
+  <!-- 导航 -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-punch">打卡</button>
+    <button class="tab-btn" data-tab="tab-history">考勤记录</button>
+    <button class="tab-btn" data-tab="tab-leave">请假申请</button>
+    <button class="tab-btn" data-tab="tab-overtime">加班申请</button>
+    <button class="tab-btn admin-tab" data-tab="tab-admin">管理后台</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ─── 打卡 Tab ─── -->
+    <section id="tab-punch" class="tab-content active">
+      <div class="card today-status">
+        <h3>今日出勤状态</h3>
+        <div class="status-row">
+          <div class="status-item">
+            <div class="label">上班时间</div>
+            <div id="s-clock-in" class="value">--</div>
+          </div>
+          <div class="status-item">
+            <div class="label">下班时间</div>
+            <div id="s-clock-out" class="value">--</div>
+          </div>
+          <div class="status-item">
+            <div class="label">状态</div>
+            <div id="s-status" class="value badge">--</div>
+          </div>
+          <div class="status-item">
+            <div class="label">加班</div>
+            <div id="s-overtime" class="value">--</div>
+          </div>
+        </div>
+      </div>
+      <div class="punch-buttons">
+        <button class="btn btn-success punch-btn" onclick="clockIn()">⬆ 上班打卡</button>
+        <button class="btn btn-danger  punch-btn" onclick="clockOut()">⬇ 下班打卡</button>
+      </div>
+      <p id="punch-msg" class="punch-msg"></p>
+    </section>
+
+    <!-- ─── 考勤记录 Tab ─── -->
+    <section id="tab-history" class="tab-content">
+      <div class="toolbar">
+        <label>年份 <input type="number" id="hist-year"  style="width:80px"/></label>
+        <label>月份 <input type="number" id="hist-month" style="width:50px" min="1" max="12"/></label>
+        <button class="btn" onclick="loadMonthly()">查询</button>
+      </div>
+      <div id="monthly-stat" class="stat-bar"></div>
+      <table class="table" id="hist-table">
+        <thead>
+          <tr><th>日期</th><th>签到</th><th>签退</th><th>状态</th><th>加班(分)</th><th>备注</th></tr>
+        </thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </section>
+
+    <!-- ─── 请假申请 Tab ─── -->
+    <section id="tab-leave" class="tab-content">
+      <div class="card">
+        <h3>提交请假申请</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>开始日期</label>
+            <input type="date" id="leave-start"/>
+          </div>
+          <div class="form-group">
+            <label>结束日期</label>
+            <input type="date" id="leave-end"/>
+          </div>
+          <div class="form-group">
+            <label>假期类型</label>
+            <select id="leave-type">
+              <option value="annual">年假</option>
+              <option value="sick">病假</option>
+              <option value="personal">事假</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label>请假原因</label>
+            <textarea id="leave-reason" rows="3" placeholder="请简要说明原因（选填）"></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="submitLeave()">提交申请</button>
+        <p id="leave-msg" class="punch-msg"></p>
+      </div>
+
+      <h3 class="section-title">我的请假记录</h3>
+      <table class="table">
+        <thead>
+          <tr><th>申请日期</th><th>开始</th><th>结束</th><th>类型</th><th>原因</th><th>状态</th></tr>
+        </thead>
+        <tbody id="leave-list"></tbody>
+      </table>
+    </section>
+
+    <!-- ─── 加班申请 Tab ─── -->
+    <section id="tab-overtime" class="tab-content">
+      <div class="card">
+        <h3>提交加班申请</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>加班日期</label>
+            <input type="date" id="ot-date"/>
+          </div>
+          <div class="form-group">
+            <label>计划开始</label>
+            <input type="time" id="ot-start"/>
+          </div>
+          <div class="form-group">
+            <label>计划结束</label>
+            <input type="time" id="ot-end"/>
+          </div>
+          <div class="form-group full-width">
+            <label>加班原因</label>
+            <textarea id="ot-reason" rows="3" placeholder="请说明加班原因（选填）"></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="submitOvertime()">提交申请</button>
+        <p id="ot-msg" class="punch-msg"></p>
+      </div>
+
+      <h3 class="section-title">我的加班记录</h3>
+      <table class="table">
+        <thead>
+          <tr><th>申请日期</th><th>加班日期</th><th>时段</th><th>原因</th><th>状态</th></tr>
+        </thead>
+        <tbody id="ot-list"></tbody>
+      </table>
+    </section>
+
+    <!-- ─── 管理后台 Tab ─── -->
+    <section id="tab-admin" class="tab-content">
+
+      <!-- 子标签 -->
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" data-stab="stab-daily">今日出勤</button>
+        <button class="sub-tab-btn" data-stab="stab-leave-mgr">请假审批</button>
+        <button class="sub-tab-btn" data-stab="stab-ot-mgr">加班审批</button>
+        <button class="sub-tab-btn" data-stab="stab-users">员工管理</button>
+      </div>
+
+      <!-- 今日出勤 -->
+      <div id="stab-daily" class="sub-tab-content active">
+        <div class="toolbar">
+          <label>查询日期 <input type="date" id="admin-date"/></label>
+          <button class="btn" onclick="loadAdminAttendance()">查询</button>
+        </div>
+        <table class="table">
+          <thead>
+            <tr><th>姓名</th><th>部门</th><th>签到</th><th>签退</th><th>状态</th><th>加班(分)</th></tr>
+          </thead>
+          <tbody id="admin-att-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 请假审批 -->
+      <div id="stab-leave-mgr" class="sub-tab-content">
+        <table class="table">
+          <thead>
+            <tr><th>姓名</th><th>部门</th><th>开始</th><th>结束</th><th>类型</th><th>原因</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="admin-leave-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 加班审批 -->
+      <div id="stab-ot-mgr" class="sub-tab-content">
+        <table class="table">
+          <thead>
+            <tr><th>姓名</th><th>部门</th><th>加班日期</th><th>时段</th><th>原因</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="admin-ot-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 员工管理 -->
+      <div id="stab-users" class="sub-tab-content">
+        <div class="card">
+          <h3>新增员工</h3>
+          <div class="form-grid">
+            <div class="form-group"><label>用户名</label><input id="nu-username" placeholder="登录账号"/></div>
+            <div class="form-group"><label>密码</label><input type="password" id="nu-password" placeholder="初始密码"/></div>
+            <div class="form-group"><label>姓名</label><input id="nu-name" placeholder="真实姓名"/></div>
+            <div class="form-group"><label>部门</label><input id="nu-dept" placeholder="所属部门"/></div>
+            <div class="form-group"><label>上班时间</label><input type="time" id="nu-start" value="09:00"/></div>
+            <div class="form-group"><label>下班时间</label><input type="time" id="nu-end" value="18:00"/></div>
+          </div>
+          <button class="btn btn-primary" onclick="addUser()">添加员工</button>
+          <p id="user-msg" class="punch-msg"></p>
+        </div>
+        <table class="table">
+          <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>部门</th><th>上班</th><th>下班</th><th>注册日期</th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+
+    </section><!-- /tab-admin -->
+
+  </main>
+</div><!-- /main-page -->
+
+<script src="app.js"></script>
+</body>
+</html>
